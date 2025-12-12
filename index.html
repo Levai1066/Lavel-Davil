@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Level Devil - Platformer Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        canvas {
+            background: linear-gradient(to bottom, #1e3c72, #2a5298);
+            border-radius: 10px;
+            display: block;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        #ui {
+            margin-top: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .stat {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 15px;
+            border-radius: 25px;
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .icon {
+            font-size: 20px;
+        }
+
+        #startScreen, #gameOverScreen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+            z-index: 10;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 40px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            background: linear-gradient(45deg, #ff6b6b, #ffd93d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        button {
+            background: linear-gradient(45deg, #ff6b6b, #ffd93d);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.6);
+        }
+
+        .controls {
+            margin-top: 20px;
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        #deathCounter {
+            color: #ff6b6b;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            border-radius: 50%;
+        }
+
+        /* Logo styles */
+        .logo-container {
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .logo {
+            width: 300px;
+            height: 150px;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .game-title {
+            font-size: 32px;
+            margin-top: 10px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            background: linear-gradient(45deg, #ff6b6b, #ffd93d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Small logo for game UI */
+        .small-logo {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 100px;
+            height: 50px;
+            z-index: 5;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <div id="ui">
+            <div class="stat">
+                <span class="icon">🏁</span>
+                <span>Level: <span id="level">1</span></span>
+            </div>
+            <div class="stat">
+                <span class="icon">💀</span>
+                <span>Deaths: <span id="deaths">0</span></span>
+            </div>
+            <div class="stat">
+                <span class="icon">⏱️</span>
+                <span>Time: <span id="timer">0</span>s</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="startScreen">
+        <div class="logo-container">
+            <svg class="logo" viewBox="0 0 300 150" xmlns="http://www.w3.org/2000/svg">
+                <!-- Background shape -->
+                <path d="M50,30 L250,30 C270,30 280,40 280,60 L280,90 C280,110 270,120 250,120 L50,120 C30,120 20,110 20,90 L20,60 C20,40 30,30 50,30 Z" fill="#2a0a0a" stroke="#ff6b6b" stroke-width="2"/>
+                
+                <!-- Devil horns -->
+                <path d="M80,30 C70,10 60,10 60,30" fill="none" stroke="#ff6b6b" stroke-width="4" stroke-linecap="round"/>
+                <path d="M220,30 C230,10 240,10 240,30" fill="none" stroke="#ff6b6b" stroke-width="4" stroke-linecap="round"/>
+                
+                <!-- Devil face -->
+                <circle cx="150" cy="60" r="20" fill="#ff6b6b"/>
+                <path d="M130,60 C140,50 160,50 170,60" fill="#2a0a0a"/>
+                <circle cx="140" cy="55" r="3" fill="white"/>
+                <circle cx="160" cy="55" r="3" fill="white"/>
+                <circle cx="140" cy="55" r="1.5" fill="black"/>
+                <circle cx="160" cy="55" r="1.5" fill="black"/>
+                
+                <!-- Text -->
+                <text x="150" y="100" font-family="Arial, sans-serif" font-size="28" font-weight="bold" text-anchor="middle" fill="#ffd93d">LEVEL</text>
+                <text x="150" y="125" font-family="Arial, sans-serif" font-size="28" font-weight="bold" text-anchor="middle" fill="#ff6b6b">DEVIL</text>
+                
+                <!-- Platform elements -->
+                <rect x="50" y="105" width="40" height="8" fill="#4a5568" rx="2"/>
+                <rect x="210" y="105" width="40" height="8" fill="#4a5568" rx="2"/>
+                
+                <!-- Spikes -->
+                <path d="M60,105 L65,95 L70,105" fill="#e53e3e"/>
+                <path d="M70,105 L75,95 L80,105" fill="#e53e3e"/>
+                
+                <path d="M220,105 L225,95 L230,105" fill="#e53e3e"/>
+                <path d="M230,105 L235,95 L240,105" fill="#e53e3e"/>
+            </svg>
+        </div>
+        <div class="game-title">Can you survive the impossible?</div>
+        <button onclick="startGame()">Start Game</button>
+        <div class="controls">
+            <p>⬅️➡️ Arrow Keys to Move</p>
+            <p>⬆️ or Space to Jump</p>
+            <p>💀 Watch out for traps!</p>
+        </div>
+    </div>
+
+    <div id="gameOverScreen" class="hidden">
+        <div class="logo-container">
+            <svg class="logo" viewBox="0 0 300 150" xmlns="http://www.w3.org/2000/svg">
+                <!-- Background shape -->
+                <path d="M50,30 L250,30 C270,30 280,40 280,60 L280,90 C280,110 270,120 250,120 L50,120 C30,120 20,110 20,90 L20,60 C20,40 30,30 50,30 Z" fill="#2a0a0a" stroke="#ff6b6b" stroke-width="2"/>
+                
+                <!-- Devil horns -->
+                <path d="M80,30 C70,10 60,10 60,30" fill="none" stroke="#ff6b6b" stroke-width="4" stroke-linecap="round"/>
+                <path d="M220,30 C230,10 240,10 240,30" fill="none" stroke="#ff6b6b" stroke-width="4" stroke-linecap="round"/>
+                
+                <!-- Devil face -->
+                <circle cx="150" cy="60" r="20" fill="#ff6b6b"/>
+                <path d="M130,60 C140,50 160,50 170,60" fill="#2a0a0a"/>
+                <circle cx="140" cy="55" r="3" fill="white"/>
+                <circle cx="160" cy="55" r="3" fill="white"/>
+                <circle cx="140" cy="55" r="1.5" fill="black"/>
+                <circle cx="160" cy="55" r="1.5" fill="black"/>
+                
+                <!-- Text -->
+                <text x="150" y="100" font-family="Arial, sans-serif" font-size="28" font-weight="bold" text-anchor="middle" fill="#ffd93d">LEVEL</text>
+                <text x="150" y="125" font-family="Arial, sans-serif" font-size="28" font-weight="bold" text-anchor="middle" fill="#ff6b6b">DEVIL</text>
+                
+                <!-- Platform elements -->
+                <rect x="50" y="105" width="40" height="8" fill="#4a5568" rx="2"/>
+                <rect x="210" y="105" width="40" height="8" fill="#4a5568" rx="2"/>
+                
+                <!-- Spikes -->
+                <path d="M60,105 L65,95 L70,105" fill="#e53e3e"/>
+                <path d="M70,105 L75,95 L80,105" fill="#e53e3e"/>
+                
+                <path d="M220,105 L225,95 L230,105" fill="#e53e3e"/>
+                <path d="M230,105 L235,95 L240,105" fill="#e53e3e"/>
+            </svg>
+        </div>
+        <h1 id="gameOverTitle">Victory!</h1>
+        <div id="deathCounter">Total Deaths: <span id="finalDeaths">0</span></div>
+        <p style="font-size: 18px; margin-bottom: 20px;">Time: <span id="finalTime">0</span> seconds</p>
+        <button onclick="restartGame()">Play Again</button>
+    </div>
+
+    <!-- Small logo in game -->
+    <svg class="small-logo hidden" viewBox="0 0 100 50" xmlns="http://www.w3.org/2000/svg">
+        <!-- Background shape -->
+        <path d="M15,10 L85,10 C95,10 100,15 100,25 L100,35 C100,45 95,50 85,50 L15,50 C5,50 0,45 0,35 L0,25 C0,15 5,10 15,10 Z" fill="#2a0a0a" stroke="#ff6b6b" stroke-width="1"/>
+        
+        <!-- Devil horns -->
+        <path d="M25,10 C20,0 15,0 15,10" fill="none" stroke="#ff6b6b" stroke-width="2" stroke-linecap="round"/>
+        <path d="M75,10 C80,0 85,0 85,10" fill="none" stroke="#ff6b6b" stroke-width="2" stroke-linecap="round"/>
+        
+        <!-- Devil face -->
+        <circle cx="50" cy="22" r="8" fill="#ff6b6b"/>
+        <path d="M42,22 C47,17 53,17 58,22" fill="#2a0a0a"/>
+        <circle cx="46" cy="20" r="1.5" fill="white"/>
+        <circle cx="54" cy="20" r="1.5" fill="white"/>
+        <circle cx="46" cy="20" r="0.7" fill="black"/>
+        <circle cx="54" cy="20" r="0.7" fill="black"/>
+        
+        <!-- Text -->
+        <text x="50" y="38" font-family="Arial, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#ffd93d">LEVEL</text>
+        <text x="50" y="46" font-family="Arial, sans-serif" font-size="10" font-weight="bold" text-anchor="middle" fill="#ff6b6b">DEVIL</text>
+    </svg>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Game state
+        let gameState = 'menu';
+        let currentLevel = 1;
+        let deaths = 0;
+        let startTime = 0;
+        let elapsedTime = 0;
+
+        // Player object
+        const player = {
+            x: 50,
+            y: 400,
+            width: 30,
+            height: 30,
+            velocityX: 0,
+            velocityY: 0,
+            speed: 5,
+            jumpPower: 12,
+            onGround: false,
+            color: '#ff6b6b',
+            dead: false,
+            respawnTimer: 0
+        };
+
+        // Input handling
+        const keys = {};
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            if (e.key === ' ' || e.key === 'ArrowUp') {
+                e.preventDefault();
+            }
+        });
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        // Particles array
+        let particles = [];
+
+        // Level designs
+        const levels = [
+            // Level 1 - Introduction
+            {
+                platforms: [
+                    { x: 0, y: 550, width: 200, height: 50 },
+                    { x: 250, y: 500, width: 100, height: 20 },
+                    { x: 400, y: 450, width: 100, height: 20 },
+                    { x: 550, y: 400, width: 100, height: 20 },
+                    { x: 700, y: 350, width: 100, height: 250 }
+                ],
+                spikes: [
+                    { x: 200, y: 530, width: 50, height: 20 },
+                    { x: 350, y: 480, width: 50, height: 20 },
+                    { x: 500, y: 430, width: 50, height: 20 }
+                ],
+                movingPlatforms: [],
+                saws: [],
+                goal: { x: 750, y: 300, width: 40, height: 50 },
+                playerStart: { x: 50, y: 400 }
+            },
+            // Level 2 - Moving platforms
+            {
+                platforms: [
+                    { x: 0, y: 550, width: 150, height: 50 },
+                    { x: 300, y: 550, width: 100, height: 50 },
+                    { x: 500, y: 550, width: 100, height: 50 },
+                    { x: 700, y: 550, width: 100, height: 50 }
+                ],
+                spikes: [
+                    { x: 150, y: 530, width: 150, height: 20 },
+                    { x: 400, y: 530, width: 100, height: 20 },
+                    { x: 600, y: 530, width: 100, height: 20 }
+                ],
+                movingPlatforms: [
+                    { x: 200, y: 400, width: 80, height: 20, moveX: true, moveY: false, speed: 2, range: 100, startX: 200 },
+                    { x: 450, y: 350, width: 80, height: 20, moveX: true, moveY: false, speed: 1.5, range: 80, startX: 450 },
+                    { x: 650, y: 300, width: 80, height: 20, moveX: false, moveY: true, speed: 1, range: 100, startY: 300 }
+                ],
+                saws: [],
+                goal: { x: 750, y: 500, width: 40, height: 50 },
+                playerStart: { x: 50, y: 400 }
+            },
+            // Level 3 - Saw blades
+            {
+                platforms: [
+                    { x: 0, y: 550, width: 200, height: 50 },
+                    { x: 300, y: 450, width: 200, height: 20 },
+                    { x: 600, y: 350, width: 200, height: 20 },
+                    { x: 400, y: 250, width: 100, height: 20 },
+                    { x: 700, y: 550, width: 100, height: 50 }
+                ],
+                spikes: [],
+                movingPlatforms: [
+                    { x: 100, y: 350, width: 60, height: 15, moveX: false, moveY: true, speed: 1.5, range: 80, startY: 350 }
+                ],
+                saws: [
+                    { x: 250, y: 400, width: 40, height: 40, moveX: false, moveY: true, speed: 2, range: 150, startY: 400 },
+                    { x: 400, y: 300, width: 40, height: 40, moveX: true, moveY: false, speed: 3, range: 100, startX: 350 },
+                    { x: 550, y: 200, width: 40, height: 40, moveX: false, moveY: true, speed: 2.5, range: 100, startY: 150 }
+                ],
+                goal: { x: 750, y: 500, width: 40, height: 50 },
+                playerStart: { x: 50, y: 400 }
+            },
+            // Level 4 - The Gauntlet
+            {
+                platforms: [
+                    { x: 0, y: 550, width: 100, height: 50 },
+                    { x: 150, y: 500, width: 50, height: 20 },
+                    { x: 250, y: 450, width: 50, height: 20 },
+                    { x: 350, y: 400, width: 50, height: 20 },
+                    { x: 450, y: 350, width: 50, height: 20 },
+                    { x: 550, y: 300, width: 50, height: 20 },
+                    { x: 650, y: 250, width: 50, height: 20 },
+                    { x: 750, y: 200, width: 50, height: 400 }
+                ],
+                spikes: [
+                    { x: 100, y: 530, width: 50, height: 20 },
+                    { x: 200, y: 480, width: 50, height: 20 },
+                    { x: 300, y: 430, width: 50, height: 20 },
+                    { x: 400, y: 380, width: 50, height: 20 },
+                    { x: 500, y: 330, width: 50, height: 20 },
+                    { x: 600, y: 280, width: 50, height: 20 },
+                    { x: 700, y: 230, width: 50, height: 20 }
+                ],
+                movingPlatforms: [
+                    { x: 175, y: 350, width: 60, height: 15, moveX: false, moveY: true, speed: 2, range: 100, startY: 350 },
+                    { x: 375, y: 250, width: 60, height: 15, moveX: false, moveY: true, speed: 2.5, range: 120, startY: 250 }
+                ],
+                saws: [
+                    { x: 225, y: 350, width: 35, height: 35, moveX: false, moveY: true, speed: 3, range: 80, startY: 310 },
+                    { x: 425, y: 250, width: 35, height: 35, moveX: false, moveY: true, speed: 3.5, range: 90, startY: 210 },
+                    { x: 575, y: 200, width: 35, height: 35, moveX: true, moveY: false, speed: 4, range: 60, startX: 545 }
+                ],
+                goal: { x: 760, y: 150, width: 40, height: 50 },
+                playerStart: { x: 30, y: 400 }
+            },
+            // Level 5 - Final Challenge
+            {
+                platforms: [
+                    { x: 0, y: 550, width: 80, height: 50 },
+                    { x: 720, y: 550, width: 80, height: 50 },
+                    { x: 400, y: 300, width: 100, height: 20 }
+                ],
+                spikes: [
+                    { x: 80, y: 530, width: 640, height: 20 }
+                ],
+                movingPlatforms: [
+                    { x: 100, y: 450, width: 70, height: 15, moveX: false, moveY: true, speed: 2, range: 200, startY: 350 },
+                    { x: 200, y: 400, width: 70, height: 15, moveX: false, moveY: true, speed: 2.5, range: 180, startY: 300 },
+                    { x: 300, y: 350, width: 70, height: 15, moveX: false, moveY: true, speed: 3, range: 160, startY: 250 },
+                    { x: 500, y: 350, width: 70, height: 15, moveX: false, moveY: true, speed: 3, range: 160, startY: 250 },
+                    { x: 600, y: 400, width: 70, height: 15, moveX: false, moveY: true, speed: 2.5, range: 180, startY: 300 },
+                    { x: 650, y: 450, width: 70, height: 15, moveX: false, moveY: true, speed: 2, range: 200, startY: 350 }
+                ],
+                saws: [
+                    { x: 150, y: 200, width: 40, height: 40, moveX: true, moveY: false, speed: 3, range: 500, startX: 150 },
+                    { x: 400, y: 150, width: 40, height: 40, moveX: false, moveY: true, speed: 2, range: 100, startY: 100 },
+                    { x: 650, y: 200, width: 40, height: 40, moveX: true, moveY: false, speed: 3, range: 500, startX: 150 }
+                ],
+                goal: { x: 750, y: 500, width: 40, height: 50 },
+                playerStart: { x: 30, y: 400 }
+            }
+        ];
+
+        let currentLevelData = null;
+
+        function startGame() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.querySelector('.small-logo').classList.remove('hidden');
+            gameState = 'playing';
+            currentLevel = 1;
+            deaths = 0;
+            startTime = Date.now();
+            loadLevel(currentLevel);
+            gameLoop();
+        }
+
+        function loadLevel(levelNum) {
+            currentLevelData = JSON.parse(JSON.stringify(levels[levelNum - 1]));
+            player.x = currentLevelData.playerStart.x;
+            player.y = currentLevelData.playerStart.y;
+            player.velocityX = 0;
+            player.velocityY = 0;
+            player.dead = false;
+            particles = [];
+            updateUI();
+        }
+
+        function updatePlayer() {
+            if (player.dead) {
+                player.respawnTimer--;
+                if (player.respawnTimer <= 0) {
+                    player.x = currentLevelData.playerStart.x;
+                    player.y = currentLevelData.playerStart.y;
+                    player.velocityX = 0;
+                    player.velocityY = 0;
+                    player.dead = false;
+                }
+                return;
+            }
+
+            // Handle input
+            if (keys['ArrowLeft']) {
+                player.velocityX = -player.speed;
+            } else if (keys['ArrowRight']) {
+                player.velocityX = player.speed;
+            } else {
+                player.velocityX *= 0.8; // Friction
+            }
+
+            if ((keys['ArrowUp'] || keys[' ']) && player.onGround) {
+                player.velocityY = -player.jumpPower;
+                createJumpParticles();
+            }
+
+            // Apply gravity
+            player.velocityY += 0.5;
+
+            // Update position
+            player.x += player.velocityX;
+            player.y += player.velocityY;
+
+            // Keep player in bounds
+            if (player.x < 0) player.x = 0;
+            if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+
+            // Check if fell off the map
+            if (player.y > canvas.height) {
+                killPlayer();
+            }
+
+            // Reset onGround flag
+            player.onGround = false;
+        }
+
+        function checkCollisions() {
+            // Check platform collisions
+            [...currentLevelData.platforms, ...currentLevelData.movingPlatforms].forEach(platform => {
+                if (player.x < platform.x + platform.width &&
+                    player.x + player.width > platform.x &&
+                    player.y < platform.y + platform.height &&
+                    player.y + player.height > platform.y) {
+                    
+                    // Top collision (landing)
+                    if (player.velocityY > 0 && player.y < platform.y) {
+                        player.y = platform.y - player.height;
+                        player.velocityY = 0;
+                        player.onGround = true;
+                        
+                        // Move with moving platform
+                        if (platform.moveX) {
+                            player.x += platform.speed * (platform.direction || 1);
+                        }
+                    }
+                    // Bottom collision
+                    else if (player.velocityY < 0 && player.y > platform.y) {
+                        player.y = platform.y + platform.height;
+                        player.velocityY = 0;
+                    }
+                    // Side collisions
+                    else if (player.velocityX > 0) {
+                        player.x = platform.x - player.width;
+                        player.velocityX = 0;
+                    } else if (player.velocityX < 0) {
+                        player.x = platform.x + platform.width;
+                        player.velocityX = 0;
+                    }
+                }
+            });
+
+            // Check spike collisions
+            currentLevelData.spikes.forEach(spike => {
+                if (player.x < spike.x + spike.width &&
+                    player.x + player.width > spike.x &&
+                    player.y < spike.y + spike.height &&
+                    player.y + player.height > spike.y) {
+                    killPlayer();
+                }
+            });
+
+            // Check saw collisions
+            currentLevelData.saws.forEach(saw => {
+                if (player.x < saw.x + saw.width &&
+                    player.x + player.width > saw.x &&
+                    player.y < saw.y + saw.height &&
+                    player.y + player.height > saw.y) {
+                    killPlayer();
+                }
+            });
+
+            // Check goal collision
+            const goal = currentLevelData.goal;
+            if (player.x < goal.x + goal.width &&
+                player.x + player.width > goal.x &&
+                player.y < goal.y + goal.height &&
+                player.y + player.height > goal.y) {
+                nextLevel();
+            }
+        }
+
+        function updateMovingPlatforms() {
+            currentLevelData.movingPlatforms.forEach(platform => {
+                if (platform.moveX) {
+                    platform.x += platform.speed * (platform.direction || 1);
+                    if (Math.abs(platform.x - platform.startX) > platform.range) {
+                        platform.direction = -(platform.direction || 1);
+                    }
+                }
+                if (platform.moveY) {
+                    platform.y += platform.speed * (platform.direction || 1);
+                    if (Math.abs(platform.y - platform.startY) > platform.range) {
+                        platform.direction = -(platform.direction || 1);
+                    }
+                }
+            });
+        }
+
+        function updateSaws() {
+            currentLevelData.saws.forEach(saw => {
+                if (saw.moveX) {
+                    saw.x += saw.speed * (saw.direction || 1);
+                    if (Math.abs(saw.x - saw.startX) > saw.range) {
+                        saw.direction = -(saw.direction || 1);
+                    }
+                }
+                if (saw.moveY) {
+                    saw.y += saw.speed * (saw.direction || 1);
+                    if (Math.abs(saw.y - saw.startY) > saw.range) {
+                        saw.direction = -(saw.direction || 1);
+                    }
+                }
+            });
+        }
+
+        function killPlayer() {
+            if (!player.dead) {
+                player.dead = true;
+                deaths++;
+                player.respawnTimer = 60;
+                createDeathParticles();
+                updateUI();
+            }
+        }
+
+        function nextLevel() {
+            if (currentLevel < levels.length) {
+                currentLevel++;
+                loadLevel(currentLevel);
+            } else {
+                // Game completed
+                gameState = 'gameOver';
+                document.querySelector('.small-logo').classList.add('hidden');
+                document.getElementById('gameOverTitle').textContent = '🎉 Victory! 🎉';
+                document.getElementById('finalDeaths').textContent = deaths;
+                document.getElementById('finalTime').textContent = Math.floor(elapsedTime);
+                document.getElementById('gameOverScreen').classList.remove('hidden');
+            }
+        }
+
+        function createJumpParticles() {
+            for (let i = 0; i < 5; i++) {
+                particles.push({
+                    x: player.x + player.width / 2,
+                    y: player.y + player.height,
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: Math.random() * -2,
+                    size: Math.random() * 4 + 2,
+                    life: 20,
+                    color: '#ffd93d'
+                });
+            }
+        }
+
+        function createDeathParticles() {
+            for (let i = 0; i < 20; i++) {
+                particles.push({
+                    x: player.x + player.width / 2,
+                    y: player.y + player.height / 2,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8,
+                    size: Math.random() * 6 + 3,
+                    life: 30,
+                    color: '#ff6b6b'
+                });
+            }
+        }
+
+        function updateParticles() {
+            particles = particles.filter(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.3;
+                p.life--;
+                return p.life > 0;
+            });
+        }
+
+        function draw() {
+            // Clear canvas
+            ctx.fillStyle = 'rgba(30, 60, 114, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw background pattern
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += 50) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+            for (let i = 0; i < canvas.height; i += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+                ctx.stroke();
+            }
+
+            // Draw platforms
+            ctx.fillStyle = '#4a5568';
+            currentLevelData.platforms.forEach(platform => {
+                ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
+                // Add highlight
+                ctx.fillStyle = '#718096';
+                ctx.fillRect(platform.x, platform.y, platform.width, 3);
+                ctx.fillStyle = '#4a5568';
+            });
+
+            // Draw moving platforms
+            ctx.fillStyle = '#9f7aea';
+            currentLevelData.movingPlatforms.forEach(platform => {
+                ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
+                // Add glow effect
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = '#9f7aea';
+                ctx.fillRect(platform.x, platform.y, platform.width, 3);
+                ctx.shadowBlur = 0;
+            });
+
+            // Draw spikes
+            ctx.fillStyle = '#e53e3e';
+            currentLevelData.spikes.forEach(spike => {
+                const spikeCount = Math.floor(spike.width / 10);
+                for (let i = 0; i < spikeCount; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(spike.x + i * 10, spike.y + spike.height);
+                    ctx.lineTo(spike.x + i * 10 + 5, spike.y);
+                    ctx.lineTo(spike.x + i * 10 + 10, spike.y + spike.height);
+                    ctx.fill();
+                }
+            });
+
+            // Draw saws
+            currentLevelData.saws.forEach(saw => {
+                ctx.save();
+                ctx.translate(saw.x + saw.width / 2, saw.y + saw.height / 2);
+                ctx.rotate(Date.now() * 0.01);
+                
+                // Draw saw blade
+                ctx.fillStyle = '#fc8181';
+                ctx.beginPath();
+                for (let i = 0; i < 8; i++) {
+                    const angle = (i / 8) * Math.PI * 2;
+                    const radius = i % 2 === 0 ? saw.width / 2 : saw.width / 3;
+                    const x = Math.cos(angle) * radius;
+                    const y = Math.sin(angle) * radius;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.closePath();
+                ctx.fill();
+                
+                // Center
+                ctx.fillStyle = '#e53e3e';
+                ctx.beginPath();
+                ctx.arc(0, 0, saw.width / 6, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.restore();
+            });
+
+            // Draw goal
+            const goal = currentLevelData.goal;
+            ctx.fillStyle = '#48bb78';
+            ctx.fillRect(goal.x, goal.y, goal.width, goal.height);
+            // Flag
+            ctx.fillStyle = '#f6e05e';
+            ctx.beginPath();
+            ctx.moveTo(goal.x + 10, goal.y + 10);
+            ctx.lineTo(goal.x + 30, goal.y + 15);
+            ctx.lineTo(goal.x + 10, goal.y + 20);
+            ctx.closePath();
+            ctx.fill();
+
+            // Draw particles
+            particles.forEach(p => {
+                ctx.globalAlpha = p.life / 30;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+            });
+            ctx.globalAlpha = 1;
+
+            // Draw player
+            if (!player.dead) {
+                ctx.fillStyle = player.color;
+                ctx.fillRect(player.x, player.y, player.width, player.height);
+                
+                // Eyes
+                ctx.fillStyle = 'white';
+                ctx.fillRect(player.x + 5, player.y + 8, 6, 6);
+                ctx.fillRect(player.x + 19, player.y + 8, 6, 6);
+                ctx.fillStyle = 'black';
+                ctx.fillRect(player.x + 7, player.y + 10, 2, 2);
+                ctx.fillRect(player.x + 21, player.y + 10, 2, 2);
+            } else if (player.respawnTimer > 30) {
+                // Show death animation
+                ctx.globalAlpha = (player.respawnTimer - 30) / 30;
+                ctx.fillStyle = '#ff6b6b';
+                ctx.fillRect(player.x - 10, player.y - 10, player.width + 20, player.height + 20);
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('level').textContent = currentLevel;
+            document.getElementById('deaths').textContent = deaths;
+            if (gameState === 'playing') {
+                elapsedTime = Math.floor((Date.now() - startTime) / 1000);
+                document.getElementById('timer').textContent = elapsedTime;
+            }
+        }
+
+        function gameLoop() {
+            if (gameState === 'playing') {
+                updatePlayer();
+                updateMovingPlatforms();
+                updateSaws();
+                checkCollisions();
+                updateParticles();
+                updateUI();
+            }
+            
+            draw();
+            
+            if (gameState !== 'menu') {
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        function restartGame() {
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            startGame();
+        }
+
+        // Initial draw
+        draw();
+    </script>
+</body>
+</html>
